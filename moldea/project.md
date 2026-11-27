@@ -13,6 +13,6 @@ The supplied case records are fictional and contain no real customer personal da
 - [Project blueprint and documentation conventions](../README.md#project-blueprint) describe the source layout, prototype boundaries, and the reserved purpose of `/docs`.
 - [Shipment drafting entry point](../src/shipment-explainer/index.ts) exposes the existing draft workflow and snapshot type.
 - [Shipment explainer](agents/shipment-explainer/description.md) describes the registered responsibility; its [canonical instruction](agents/shipment-explainer/instruction.md) owns the drafting rules.
-- [OpenAI runtime connection](runtimes/openai.md) explains how this prototype supplies the canonical instruction and snapshot to the existing model call. The [manifest](moldea.yaml) records the operational integration gap.
+- [OpenAI connection](context/openai-connection.md) explains how the prototype supplies the canonical instruction and snapshot to the model, and what must be verified before operational use.
 - [PD-431 case notes](../records/pd-431.md) and [PD-432 case notes](../records/pd-432.md) illustrate fictional tracking snapshots.
 - Run `npm run typecheck` to check the TypeScript source.

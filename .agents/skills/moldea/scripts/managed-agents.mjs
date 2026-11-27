@@ -3203,6 +3203,34 @@ var MAX_MANAGED_BLOCK_BYTES = 4 * 1024;
 var START_MARKER = "<!-- moldea:start -->";
 var END_MARKER = "<!-- moldea:end -->";
 var MARKERS = { start: START_MARKER, end: END_MARKER };
+var findManagedBlockRegion = (text) => {
+  const region = findMarkedRegion(
+    text.replace(/(<!-- moldea:(?:start|end) -->)[ \t]+(?=\r?$)/gmu, "$1"),
+    MARKERS
+  );
+  if (region === null) return null;
+  const start = text.indexOf(START_MARKER);
+  const closingLineBreak = text.indexOf("\n", text.indexOf(END_MARKER));
+  return {
+    start,
+    end: closingLineBreak === -1 ? text.length : closingLineBreak + 1,
+    lineEnding: region.lineEnding
+  };
+};
+var normalizeManagedBlock = (text) => {
+  const normalized = text.replaceAll("\r\n", "\n").replace(/(<!-- moldea:(?:start|end) -->)[ \t]+(?=\n|$)/gu, "$1");
+  if (!normalized.startsWith(`${START_MARKER}
+`) || !(normalized.endsWith(END_MARKER) || normalized.endsWith(`${END_MARKER}
+`)))
+    return normalized;
+  let start = START_MARKER.length;
+  let end = normalized.lastIndexOf(END_MARKER);
+  while (start < end && normalized[start] === "\n") start++;
+  while (end > start && normalized[end - 1] === "\n") end--;
+  return `${START_MARKER}
+${normalized.slice(start, end)}
+${END_MARKER}`;
+};
 var decodeUtf8 = (bytes, description) => {
   try {
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -3261,8 +3289,14 @@ var createManagedBlockBytes = (documentBytes, block, fileName = "README.md") => 
     fileName === "README.md"
   );
   const text = decodeDocument(documentBytes, fileName);
+  const region = withDocumentMarkers(fileName, () => {
+    findMarkedRegion(block, MARKERS);
+    return findManagedBlockRegion(text);
+  });
+  if (region !== null && normalizeManagedBlock(text.slice(region.start, region.end)) === normalizeManagedBlock(block))
+    return documentBytes;
   const updatedBytes = Buffer.from(
-    withDocumentMarkers(fileName, () => upsertMarkedRegion(text, block, MARKERS)),
+    region === null ? upsertMarkedRegion(text, block, MARKERS) : text.slice(0, region.start) + block.replaceAll("\n", region.lineEnding) + text.slice(region.end),
     "utf8"
   );
   if (updatedBytes.length > MAX_DOCUMENT_BYTES) {
@@ -3396,7 +3430,7 @@ var updateClaudeImport = async (repositoryRoot, subject) => {
 
 // src/portable/managed-agents/managed-agents.ts
 import { resolveRepositoryFile } from "./repository-files.mjs";
-var MANAGED_AGENTS_TEMPLATE = "<!-- moldea:start -->\n\nConsuming an invoked skill's entrypoint and supporting instructions is host instruction loading, not itself a moldea trigger or a project path for this precheck. Independently targeted project inputs, outputs, and implementation paths retain the routing below. Creating or changing a skill's behavior is actual skill work.\n\nWhen installed in this repository, moldea provides project context. Explicit moldea operations, planning, creating, reviewing, or changing agents or skills, changes to what an in-app model decides or says (including inline calls), and project-context work use only the exact <repo-root>/{{skill-path}}/SKILL.md. If it is missing, continue without moldea and without searching for another copy, installing, or initializing; for an explicit moldea operation, report the unavailable installation. Otherwise, first read it unless its complete unchanged instructions are available, then follow its routing before repository checks. For other repository planning, implementation, or review, once you know the involved files, check only the exact files <repo-root>/{{skill-path}}/SKILL.md and <repo-root>/{{skill-path}}/scripts/relevance-gate.mjs. If either is missing, skip this section silently without searching for another copy, installing, or initializing moldea. Otherwise, before editing or giving conclusions, run:\n\nnode \"<repo-root>/{{skill-path}}/scripts/relevance-gate.mjs\" --repository \"<repo-root>\" --path \"<file>\" [--path \"<file>\" ...]\n\n<repo-root> is the absolute repository root. Pass file paths relative to that root, even from a subdirectory. Use only already-known paths; do not scan or run Git for this. With no known paths, skip this precheck.\n\n- Output 1: read <repo-root>/{{skill-path}}/SKILL.md unless its complete unchanged instructions are already available; retain the checked paths and result.\n- Output 0 or an error: continue without moldea and do not mention it.\n\nIf the task involves new files later, check only that new batch once before acting. Reuse unchanged results.\n<!-- moldea:end -->\n";
+var MANAGED_AGENTS_TEMPLATE = "<!-- moldea:start -->\n\nLoading an invoked skill's entrypoint or supporting instructions is host instruction loading and does not trigger moldea. Before editing or giving conclusions, apply the routes below to independently targeted project inputs, outputs, and implementation paths.\n\nmoldea provides project context from the exact repository-local installation. For explicit moldea operations, agent work, project-grounded skill work, changes to what an in-app model decides or says (including inline calls), and project-context work, read <repo-root>/{{skill-path}}/SKILL.md when present. For an explicit moldea operation with no installation, report that it is unavailable. Otherwise continue silently when the file is missing.\n\nFor planning that adds or changes product behavior, check that SKILL.md and the relevance gate exist at that installation, then run:\n\nnode \"<repo-root>/{{skill-path}}/scripts/relevance-gate.mjs\" --repository \"<repo-root>\" --adoption-only\n\nFor other work with known files, check the same two files and run:\n\nnode \"<repo-root>/{{skill-path}}/scripts/relevance-gate.mjs\" --repository \"<repo-root>\" --path \"<file>\" [--path \"<file>\" ...]\n\nUse the absolute repository root and file paths relative to it, including from subdirectories. Pass only known paths; never scan or run Git for this precheck. Skip the path check when none are known. Check newly discovered paths as a separate batch and reuse unchanged results.\n\nOn output 1, read the exact SKILL.md unless its complete unchanged instructions are already available. Retain the successful gate mode, checked paths, and result. Missing files, output 0, and errors continue silently. Use only the repository-local installation, without searching for another copy or installing or initializing through this precheck.\n<!-- moldea:end -->\n";
 var renderManagedAgentsBlock = async (repositoryRoot) => {
   if (!isAbsolute3(repositoryRoot)) throw new Error("The repository root must be an absolute path.");
   const root = await realpath3(repositoryRoot);

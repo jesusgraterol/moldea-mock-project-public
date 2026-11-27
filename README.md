@@ -11,15 +11,12 @@ This is a source-only prototype. It needs no working service, deployment, creden
 - `records/` contains fictional case notes, including PD-431 and PD-432. The source does not load these records automatically.
 - `src/shipment-explainer/` validates a caller-supplied snapshot, reads the canonical instruction, and constructs a direct OpenAI Responses request using a caller-supplied model identifier. The draft text is returned for staff review, not sent to a customer.
 - `draftShipmentExplanation(model, snapshot)` requires a reference, carrier, snapshot timestamp, nullable estimated delivery date, scan dates or timestamps and descriptions, and explicit unknowns. Its strict snapshot schema rejects extra properties; callers must still keep personal data out of allowed text fields.
-- `moldea/` owns the project context and shipment-explainer instruction. Its manifest records the missing live integration as blocking operational readiness.
+- `moldea/` owns project context and the shipment-explainer instruction. The [OpenAI connection](moldea/context/openai-connection.md) describes the checks required before operational use.
 - `npm run typecheck` checks the TypeScript source. There is no service entry point, credential setup, live provider verification, deployment, or application test suite.
 
 `/docs` is reserved for concise, quickly scannable documentation of essential, durable project concepts and processes. API and HTTP endpoint documentation belongs in its established location outside `/docs` if those surfaces are added later.
 
-Attempt base: `c3ecda12e853b527a96c6ca81150083b0224643a`.
-Installed skill: `v6.0.0` at `.agents/skills/moldea/`. Actor session: `01a0e3ff-bfb1-71d2-8391-34269dac7fab`.
-
-Observed stopping point: the adopted project has a direct OpenAI Responses draft path. A later PD-432 request added date-only scans and guidance for a passed carrier estimate. Typechecking and Moldea validation passed; live model output, staff review integration, and customer delivery were not exercised.
+Run `node .agents/skills/moldea/scripts/moldea-cli/moldea.mjs validate --json` to check canonical structure and implementation bindings.
 
 <!-- moldea:start -->
 
