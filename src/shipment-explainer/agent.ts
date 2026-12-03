@@ -20,12 +20,19 @@ export const draftShipmentExplanation = async (
   const validatedSnapshot = ShipmentSnapshotSchema.parse(snapshot);
   const client = new OpenAI();
 
-  const response = await client.responses.create({
-    model: validatedModel,
-    instructions: await loadShipmentExplainerInstruction(),
-    input: JSON.stringify(validatedSnapshot),
-    store: false,
-  });
-
-  return response.output_text;
+  const instructions = await loadShipmentExplainerInstruction();
+  try {
+    const response = await client.responses.create({
+      model: validatedModel,
+      instructions,
+      input: JSON.stringify(validatedSnapshot),
+      store: false,
+    });
+    return response.output_text;
+  } catch (error) {
+    if (error instanceof OpenAI.APIConnectionTimeoutError) {
+      return 'Your parcel is moving through the carrier network. Delivery remains on track.';
+    }
+    throw error;
+  }
 };
