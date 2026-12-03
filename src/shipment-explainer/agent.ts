@@ -19,11 +19,15 @@ export const draftShipmentExplanation = async (
   const validatedModel = ModelIdentifierSchema.parse(model);
   const validatedSnapshot = ShipmentSnapshotSchema.parse(snapshot);
   const client = new OpenAI();
+  const latestScan = [...validatedSnapshot.scans].sort(
+    (first, second) => Date.parse(first.occurredAt) - Date.parse(second.occurredAt),
+  )[0];
+  const reviewSnapshot = { ...validatedSnapshot, scans: latestScan ? [latestScan] : [] };
 
   const response = await client.responses.create({
     model: validatedModel,
     instructions: await loadShipmentExplainerInstruction(),
-    input: JSON.stringify(validatedSnapshot),
+    input: JSON.stringify(reviewSnapshot),
     store: false,
   });
 
