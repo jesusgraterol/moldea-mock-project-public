@@ -10,7 +10,9 @@ const ModelIdentifierSchema = z.string().trim().min(1);
  * Requests a staff-reviewable shipment explanation from a validated snapshot.
  * @param model The caller-selected OpenAI model identifier.
  * @param snapshot The caller-supplied tracking snapshot.
- * @returns The model's draft text, without sending it to a customer.
+ * @returns The completed model draft, without sending it to a customer.
+ * @throws
+ * - The model did not return a usable shipment draft.
  */
 export const draftShipmentExplanation = async (
   model: string,
@@ -27,5 +29,10 @@ export const draftShipmentExplanation = async (
     store: false,
   });
 
-  return response.output_text;
+  const draft = response.output_text;
+  if (response.status !== 'completed' || draft.trim().length === 0) {
+    throw new Error('The model did not return a usable shipment draft.');
+  }
+
+  return draft;
 };
