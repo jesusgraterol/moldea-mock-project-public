@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// carrier scans may provide a date without a time
-const CarrierScanOccurrenceSchema = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
+// carrier feeds provide the occurrence as a string
+const CarrierScanOccurrenceSchema = z.string().trim().min(1).max(64);
 
 // the closed snapshot contract keeps unrelated customer data out of model input
 export const ShipmentSnapshotSchema = z.strictObject({
