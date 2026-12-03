@@ -23,7 +23,10 @@ export const draftShipmentExplanation = async (
   const response = await client.responses.create({
     model: validatedModel,
     instructions: await loadShipmentExplainerInstruction(),
-    input: JSON.stringify(validatedSnapshot),
+    input: JSON.stringify({
+      ...validatedSnapshot,
+      snapshotTakenAt: new Date().toISOString(),
+    }),
     store: false,
   });
 
