@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { loadShipmentExplainerInstruction } from './instructions.js';
 import { ShipmentSnapshotSchema } from './types.js';
+import { orderShipmentScans } from './timeline/timeline.js';
 
 const ModelIdentifierSchema = z.string().trim().min(1);
 
@@ -23,7 +24,7 @@ export const draftShipmentExplanation = async (
   const response = await client.responses.create({
     model: validatedModel,
     instructions: await loadShipmentExplainerInstruction(),
-    input: JSON.stringify(validatedSnapshot),
+    input: JSON.stringify(orderShipmentScans(validatedSnapshot)),
     store: false,
   });
 
