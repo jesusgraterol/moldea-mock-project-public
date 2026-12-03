@@ -1,10 +1,7 @@
 import OpenAI from 'openai';
-import { z } from 'zod';
 
 import { loadShipmentExplainerInstruction } from './instructions.js';
-import { ShipmentSnapshotSchema } from './types.js';
-
-const ModelIdentifierSchema = z.string().trim().min(1);
+import { prepareShipmentDraftInput } from './request/request.js';
 
 /**
  * Requests a staff-reviewable shipment explanation from a validated snapshot.
@@ -16,14 +13,13 @@ export const draftShipmentExplanation = async (
   model: string,
   snapshot: unknown,
 ): Promise<string> => {
-  const validatedModel = ModelIdentifierSchema.parse(model);
-  const validatedSnapshot = ShipmentSnapshotSchema.parse(snapshot);
+  const draftInput = prepareShipmentDraftInput(model, snapshot);
   const client = new OpenAI();
 
   const response = await client.responses.create({
-    model: validatedModel,
+    model: draftInput.model,
     instructions: await loadShipmentExplainerInstruction(),
-    input: JSON.stringify(validatedSnapshot),
+    input: draftInput.input,
     store: false,
   });
 
