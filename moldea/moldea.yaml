@@ -3,6 +3,7 @@ context:
   /moldea/project.md:
     affectedBy:
       - /src/shipment-explainer/agent.ts
+      - /tsconfig.json
   /moldea/context/openai-connection.md:
     affectedBy:
       - /src/shipment-explainer/agent.ts
