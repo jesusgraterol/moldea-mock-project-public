@@ -9,6 +9,7 @@ export const ShipmentSnapshotSchema = z.strictObject({
   carrier: z.string().trim().min(1).max(128),
   snapshotTakenAt: z.iso.datetime({ offset: true }),
   estimatedDeliveryDate: z.iso.date().nullable(),
+  estimatedDeliverySource: z.enum(['carrier', 'retailer']).optional(),
   scans: z
     .array(
       z.strictObject({
